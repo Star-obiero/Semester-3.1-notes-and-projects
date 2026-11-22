@@ -1,0 +1,12 @@
+pandas>=2.1
+numpy>=1.26
+matplotlib>=3.8
+seaborn>=0.13
+scipy>=1.11
+plotly>=5.18      # works with plotly 6/7 (create_distplot fallback included)
+requests>=2.31
+yfinance>=0.2.40  # unofficial Yahoo Finance client (prices, headlines, 13F holders); optional but recommended
+jupyter
+nbformat
+pytest            # only to run tests/
+jinja2          # optional: coloured status tables (notebook falls back to plain tables without it)
