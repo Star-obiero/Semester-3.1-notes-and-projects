@@ -5,3 +5,5 @@ __pycache__/
 .ipynb_checkpoints/
 config/cfd_context.csv
 config/news_import.csv
+
+config/event_calendar.csv

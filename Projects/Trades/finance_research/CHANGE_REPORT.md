@@ -32,3 +32,53 @@ Configuration cell; modular acquisition (Yahoo -> Stooq prices, FRED macro, SEC 
 - **No live source was reachable from the build sandbox** (Yahoo, Stooq, FRED, SEC all blocked). The Yahoo/Stooq/FRED/SEC request code, `yfinance` news/holder/analyst schemas, and real XBRL tag coverage for your tickers are untested against live responses. Expect to adjust small things on first live run (e.g. a yfinance schema change).
 - Your original `stock.csv` was not uploaded, so Tasks 2-8 were verified on pipeline-built data, not your file.
 - Fixture mode uses random synthetic data (stored in `data_*_SYNTHETIC_TEST/`, labelled everywhere) purely for testing; numbers from it mean nothing.
+
+
+---
+
+# Market Structure upgrade - change report
+
+## Summary
+Added a descriptive "Market Structure & Forward-Looking Context" analysis (price structure, support/resistance zones, moving averages, event
+calendar, freshness monitor, three charts, report section A-F) and wired it into acquisition, data-quality, dashboard, report export and journal.
+No existing feature was removed; existing tests (28) are unchanged and pass. 55 new tests added (83 total).
+
+## Files created
+`research/structure.py`, `levels.py`, `mastructure.py`, `eventcal.py`, `msfreshness.py`, `ms_plots.py`, `ms_report.py`, `ms_runner.py`,
+`tests/test_market_structure.py`, `tools/ms_cells.py`, `tools/add_market_structure.py`, `config/event_calendar_template.csv`.
+
+## Files modified
+* `research/config.py` - `MarketStructureSettings` dataclass + `ResearchConfig.ms` + validation.
+* `research/storage.py` - `events` raw category; **portability fix**: manifest paths written on Windows (`data\raw\...`) were not found on Linux/macOS/Colab
+  or after moving `data_dir`, so cache lookups silently missed. Now normalised (existing behaviour unchanged where paths already resolved).
+* `research/dashboard.py` - appends optional `ms_rows` to the summary table (unchanged when absent).
+* `research/journal.py` - `merge_market_structure()` (appends, never overwrites your text).
+* `tools/build_notebook.py` - calls the shared `apply_upgrade()`; the shipped notebook was patched with the same function (8 new cells, 5 anchored text insertions).
+* `README.md`, `.gitignore`.
+
+## New dependencies
+None (plotly, pandas, numpy, scipy, nbformat already required). Chrome/kaleido are NOT needed.
+
+## Data sources
+Prices: the pipeline's existing frame (no re-download). Earnings dates/headlines/SEC filings: already fetched by the existing pipeline.
+New: FRED release calendar (needs key), Federal Reserve FOMC calendar page, optional manual CSV. All cached in `data/raw/events` via `DataStore`.
+
+## How each analysis is calculated
+* **Swings**: fractal pivots (extreme of N bars each side), alternating, filtered by a minimum move in ATRs; confirmed only N bars later (no look-ahead).
+* **Structure**: per window compare consecutive swing highs/lows (equal if within 0.5 x median ATR). HH+HL = uptrend; LH+LL = downtrend; all equal = sideways;
+  conflicting = mixed; <2 swings of each type or <90% data = insufficient. If price has already traded through the last confirmed swing, the stale direction is downgraded to mixed.
+* **Zones**: swing points clustered by ATR-scaled distance (width capped), padded by 0.25 ATR; touch episodes counted from High/Low overlap; each judged reaction / close-through / inconclusive by closes in the following 10 bars.
+* **Moving averages**: SMA of Close; slope = % change over 20 bars vs a band of 0.25 x daily sigma x sqrt(20); crossover = sign change of fast-slow persisting >= 3 bars.
+* **Events**: never fabricated; third-party dates = Estimated; Confirmed needs an official schedule or a source URL; unreachable sources are listed in the coverage table.
+* **Freshness**: business-day lag of the last bar (Fresh <=1, Delayed <=4, Stale >4) for price-derived data; retrieval age for event feeds.
+
+## Limitations and known issues
+* **Event APIs and the FOMC page parser could not be tested against live services here** (sandbox network is restricted). They are unit-tested with mocked responses; the FRED
+  endpoint shape and the Fed page layout are assumptions from documentation/memory. FRED release names are validated before use; an unparseable Fed page becomes an explicit failure, not an empty "success".
+  First live run: check the coverage table.
+* **Charts were verified structurally (traces, ranges, buttons, shapes) and by executing the notebook, but not visually** - no browser was available to render them.
+* Earnings calls, guidance, investor days, regulatory and Treasury dates have no free automated feed: manual CSV only. The calendar will usually report itself as incomplete - by design.
+* Business-day lag ignores market holidays (may say Delayed after a long weekend). Daily bars may be partial intraday; a heuristic flags suspiciously low last-bar volume.
+* Wider zones collect more touches mechanically; "stronger" is a historical-interaction label only. Thresholds are defensible defaults, not tuned or back-tested.
+* Single-ticker view: no benchmark/sector comparison in this module. Swing classification lags by design (N-bar confirmation); the stale-sequence check mitigates but does not remove this.
+* Extreme moves in the sample data (NVDA: -14% on 2026-11-20, +31.5% on 2026-11-23) are flagged for second-source verification; the module cannot tell whether they are real.

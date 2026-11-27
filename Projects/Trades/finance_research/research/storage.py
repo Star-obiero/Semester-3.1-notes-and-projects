@@ -19,7 +19,7 @@ import pandas as pd
 from .config import ResearchConfig
 
 MANIFEST_COLUMNS = ["retrieved_utc", "category", "name", "source", "path", "rows", "latest_obs", "sha256", "note"]
-RAW_CATEGORIES = ("prices", "fundamentals", "macro", "news")
+RAW_CATEGORIES = ("prices", "fundamentals", "macro", "news", "events")
 
 
 def utc_now() -> datetime:
@@ -91,11 +91,24 @@ class DataStore:
         m = m[(m.category == category) & (m.name == name)]
         if source:
             m = m[m.source == source]
-        m = m[m.path.map(lambda p: Path(p).exists())]
+        m = m.assign(path=m.path.map(self._resolve_path))        # portable: manifests written on Windows use backslashes
+        m = m[m.path.notna()]
         if m.empty:
             return None
         m = m.assign(_t=pd.to_datetime(m.retrieved_utc, utc=True)).sort_values("_t")
         return m.iloc[-1]
+
+    def _resolve_path(self, p) -> Optional[str]:
+        """Existing file for a manifest path, or None. Accepts Windows separators and a relocated data directory."""
+        parts = str(p).replace("\\", "/").split("/")
+        direct = Path(*parts) if parts else None
+        if direct is not None and direct.exists():
+            return str(direct)
+        if "raw" in parts:                                              # re-anchor under this store's root
+            alt = self.root.joinpath(*parts[len(parts) - 1 - parts[::-1].index("raw"):])
+            if alt.exists():
+                return str(alt)
+        return None
 
     def cached_frame(self, category: str, name: str, source: Optional[str] = None,
                      max_age_hours: Optional[float] = None) -> Optional[Tuple[pd.DataFrame, dict]]:

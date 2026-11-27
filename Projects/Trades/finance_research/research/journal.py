@@ -75,3 +75,19 @@ def evaluate_entries(journal: pd.DataFrame, prices: pd.DataFrame, benchmark: Opt
                 out[f"+{h}d %"] = "pending"
         rows.append(out)
     return pd.DataFrame(rows)
+
+
+def merge_market_structure(fields: dict, ms: Optional[Dict[str, str]]) -> dict:
+    """Append auto-generated market-structure text (ms_runner.journal_fields) to journal entry kwargs without overwriting
+    anything the researcher typed. Returns a new dict."""
+    out = dict(fields)
+    if not ms:
+        return out
+    pairs = {"quantitative_findings": "quantitative_findings_ms", "news_events": "news_events_ms",
+             "contradictory_evidence": "contradictory_evidence_ms", "unresolved_questions": "unresolved_questions_ms"}
+    for dst, src in pairs.items():
+        add = ms.get(src, "")
+        if add:
+            cur = str(out.get(dst, "") or "")
+            out[dst] = (cur + " | " if cur else "") + "[market structure] " + add
+    return out

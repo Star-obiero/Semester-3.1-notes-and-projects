@@ -1,0 +1,3 @@
+Date,Time,Ticker,Event,Category,Date Status,Source,Source URL,Notes
+2099-01-01,16:30,EXAMPLE,Example: Q4 earnings conference call (replace or delete this row),Earnings call,Confirmed,Company investor relations,https://example.com/replace-with-real-source,Only rows with a real Source URL can stay 'Confirmed'; otherwise they are downgraded to Unverified
+2099-01-02,,MARKET,Example: Treasury 10-year note auction,Treasury event,Estimated,treasurydirect.gov auction schedule,,Use Ticker=MARKET for economy-wide events

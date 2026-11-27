@@ -1252,6 +1252,11 @@ md('''
 ''')
 
 # =====================================================================================================
+# Market Structure & Forward-Looking Context: same idempotent upgrade used by tools/add_market_structure.py
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from ms_cells import apply_upgrade
+print("market-structure upgrade:", apply_upgrade(cells))
 nb = nbformat.v4.new_notebook(cells=cells)
 nb.metadata = {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
                "language_info": {"name": "python"},

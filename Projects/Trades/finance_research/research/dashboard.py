@@ -50,6 +50,8 @@ def dashboard_summary(ticker: str, d: dict) -> pd.DataFrame:
         ("Macro context", d.get("macro_line", "unavailable")),
         ("Data quality status (prices)", d.get("quality", "unavailable")),
     ]
+    # optional Market Structure & Forward-Looking Context rows (ms_runner.dashboard_rows); absent -> table unchanged
+    rows += [tuple(r) for r in d.get("ms_rows", [])]
     return pd.DataFrame(rows, columns=["Item", "Value"]).set_index("Item")
 
 

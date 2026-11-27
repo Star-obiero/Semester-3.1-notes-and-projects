@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 PERIODS_PER_YEAR = {"1d": 252, "1wk": 52, "1mo": 12}
 
@@ -38,6 +38,44 @@ DEFAULT_DCF = {
     "sensitivity_discount_rates": [0.07, 0.08, 0.09, 0.10, 0.11],
     "sensitivity_terminal_growth": [0.01, 0.02, 0.025, 0.03, 0.035],
 }
+
+
+@dataclass
+class MarketStructureSettings:
+    """Settings for the Market Structure & Forward-Looking Context module (all in *bars* of the chosen frequency)."""
+    # price structure (name -> window length / swing order used inside that window)
+    windows: Dict[str, int] = field(default_factory=lambda: {"short": 20, "medium": 60, "long": 120})
+    swing_orders: Dict[str, int] = field(default_factory=lambda: {"short": 2, "medium": 4, "long": 5})
+    swing_min_move_atr: float = 1.0          # a swing must differ from the previous opposite swing by >= this many ATRs
+    swing_compare_tol_atr: float = 0.5       # two swings closer than this many ATRs are "equal", not higher/lower
+    atr_window: int = 14
+    min_window_coverage: float = 0.9         # share of non-missing closes required inside a window
+    # moving averages
+    ma_windows: List[int] = field(default_factory=lambda: [20, 50, 100, 200])
+    ma_slope_lookback: int = 20
+    ma_flat_sigma: float = 0.25              # |MA change| below this x (daily sigma x sqrt(lookback)) is "relatively flat"
+    cross_pairs: List[Tuple[int, int]] = field(default_factory=lambda: [(20, 50), (50, 100), (50, 200), (100, 200)])
+    cross_min_hold: int = 3                  # a crossover must persist this many bars to count as established
+    # support / resistance
+    sr_lookback: int = 500
+    sr_order: int = 5
+    sr_tol_atr: float = 0.75                 # swing points closer than this many ATRs may be merged into one zone
+    sr_max_width_atr: float = 2.0            # hard cap on zone width (prevents chaining distant swings)
+    sr_pad_atr: float = 0.25                 # padding added to both zone edges
+    sr_touch_gap: int = 5                    # bars outside a zone that separate two touch episodes
+    sr_reaction_atr: float = 1.5             # move away from a zone (in ATRs) needed to call a touch a "reaction"
+    sr_reaction_bars: int = 10
+    sr_break_atr: float = 0.5                # close beyond the far edge by this many ATRs = "close-through"
+    sr_max_per_side: int = 4
+    sr_strong: Tuple[int, int, float] = (3, 2, 0.5)    # min touches, min reactions, min reaction rate -> "stronger"
+    sr_moderate: Tuple[int, int] = (2, 1)              # min touches, min reactions -> "moderate"
+    # events
+    event_horizon_days: int = 60
+    event_recent_days: int = 45
+    event_cache_hours: float = 12
+    # freshness labels (business days between the last observation and now)
+    fresh_max_lag: int = 1
+    delayed_max_lag: int = 4
 
 
 @dataclass
@@ -90,6 +128,9 @@ class ResearchConfig:
     macro_series: Dict[str, dict] = field(default_factory=lambda: dict(DEFAULT_MACRO_SERIES))
     dcf: dict = field(default_factory=lambda: dict(DEFAULT_DCF))
 
+    # ---- market structure & forward-looking context (see research/ms_runner.py) ------------
+    ms: MarketStructureSettings = field(default_factory=MarketStructureSettings)
+
     # ---- optional features -------------------------------------------------------------
     fetch_peer_fundamentals: bool = True
     news_items: int = 25
@@ -125,6 +166,15 @@ class ResearchConfig:
             raise ValueError("rvol_flag_level must be a key of rvol_thresholds")
         if min(self.ma_windows + [self.vol_window, self.corr_window, self.rvol_window, self.cmf_window]) < 2:
             raise ValueError("all windows must be >= 2")
+        m = self.ms
+        if set(m.windows) != set(m.swing_orders):
+            raise ValueError("ms.windows and ms.swing_orders must have the same keys")
+        if min(list(m.windows.values()) + list(m.ma_windows) + [m.atr_window, m.sr_lookback, m.sr_order]) < 2:
+            raise ValueError("market-structure windows must be >= 2")
+        if any(f >= s_ for f, s_ in m.cross_pairs):
+            raise ValueError("ms.cross_pairs must be (fast, slow) with fast < slow")
+        if m.fresh_max_lag > m.delayed_max_lag:
+            raise ValueError("ms.fresh_max_lag must be <= ms.delayed_max_lag")
 
     def load_secrets(self, env_file: str = ".env") -> "ResearchConfig":
         """Fill credentials from environment variables / a local .env file (never printed)."""
