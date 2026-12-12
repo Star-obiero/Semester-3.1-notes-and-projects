@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>My Personal Website</title>
+    <style>
+        h1{
+            color:blue;
+            font-size:30px;
+        
+        }
+        p{
+            color:green;
+        }
+        p{
+            font-size:18px;
+        }
+        .section-title{
+            color:green;
+        }
+        #main-heading{
+            color:blue;
+        }
+        .highlight{
+            background-color: yellow;
+        }
+        h1,h2,h3{
+            color:darkblue;
+            font-size:Arial,sans-serif;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>My Personal Website</h1>
+    <h2>About Me</h2>
+    <h3>My Skills</h3>
+    <p>I am learning HTML an CSS.</p>
+    <h1 id="main-heading">My Personal Website</h1>
+    <h2 class="section-title">About Me</h2>
+    <p class="highlight">
+        Hello! I am learning web development.
+    </p>
+    <p>
+        This is my second paragraph
+    </p>
+    <h2 class="section-title">My Interest</h2>
+
+    <h1>My Personal Website</h1>
+
+    <!-- About Me section -->
+    <h2>About Me</h2>
+
+    <p>Hello! I am learning web development and this is my first website.</p>
+
+    <img src="images\Data Analytics Cumulative Project Data - Excel 12_7_2026 10_31_46 AM.png"
+         alt="My profile picture"
+         width="200">
+
+    <!-- My Interests section -->
+    <h2>My Interests</h2>
+
+    <ul>
+        <li>Technology</li>
+        <li>Programming</li>
+        <li>Data Science</li>
+        <li>Web Development</li>
+    </ul>
+
+    <!-- External website link -->
+    <p>Visit <a href="https://www.google.com">Google</a></p>
+
+    <!-- Link to another page on my website -->
+    <a href="about.html">About Me</a>
+
+    <!-- Programming Languages table -->
+    <h2>Programming Languages</h2>
+
+    <table>
+        <tr>
+            <th>Language</th>
+            <th>Purpose</th>
+        </tr>
+
+        <tr>
+            <td>Python</td>
+            <td>Data Science</td>
+        </tr>
+
+        <tr>
+            <td>Java</td>
+            <td>Application Development</td>
+        </tr>
+
+        <tr>
+            <td>HTML</td>
+            <td>Web Page Structure</td>
+        </tr>
+    </table>
+    <hr>
+
+  <h2>Contacct Me</h2>
+    <form>
+        <label for="name">Full Name</label>
+        <input 
+            type="text"
+            id="name"
+            placeholder="Enter your full name"
+            recquired
+            autocomplete="name">
+
+        <br><br>
+        <label for ="email">Email Address:</label>
+        <input
+            type="email"
+            id="email"
+            placeholder="Enter your email"
+            required
+            autocomplete="email">
+        
+        <br><br>
+        <label for ="message">Message:</label>
+        <textarea
+            id="message"
+            placeholder="Write your message here"
+            required></textarea>
+        <br><br>
+
+        <input type="submit" value="Send message">
+
+        <br><br>
+
+        <label for="phone">Phone Number</label>
+
+        <input
+            type="twel"
+            id="phone"
+            placeholder="Enter your phone number">
+
+        <br><br>
+        <h2>Website Feedback</h2>
+        <form>
+            <label for="rating">Rate my website(1-10)</label>
+            <input
+                type="number"
+                id="rating"
+                min="1"
+                max="10"
+                step="1"
+                value="5"
+        </form>
+
+    
+
+    </form>
+   
+<h2>Learning Preferences</h2>
+
+<form>
+
+    <label for="language">Which programming language do you prefer?</label>
+
+    <input type="text" id="language" list="languages">
+
+    <datalist id="languages">
+        <option value="Python">
+        <option value="Java">
+        <option value="JavaScript">
+        <option value="PHP">
+        <option value="C++">
+    </datalist>
+
+    <br><br>
+
+    <input type="submit" value="Submit">
+
+</form>
+<h2>Quick Login</h2>
+
+<form>
+
+    <label for="username">Username:</label>
+    <input type="text" id="username" autofocus>
+
+    <br><br>
+
+    <label for="password">Password:</label>
+    <input type="password" id="password">
+
+    <br><br>
+
+    <input type="submit" value="Login">
+
+</form>
+<h2>My Learning Progress</h2>
+<p>HTML progress:</p>
+<meter min="0" max="100" value="75"></meter>
+<p>CSS Progress</p>
+<meter min="0" max="100" value="20"></meter>
+</body>
+
+</html>
